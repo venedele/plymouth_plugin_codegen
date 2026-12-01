@@ -1,0 +1,287 @@
+# This is an example plymouth plugin script
+
+#Window.SetBackgroundTopColor(0.234, 0.43, 0.705);
+#Window.SetBackgroundBottomColor(0.16, 0.25, 0.44);
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+fun Random() {
+#	return Math.Clamp(Math.Random()*10000000000/2.324, 0, 1);
+	return Math.Random();
+}
+
+
+star.number = 130;
+fun generate_star(x, generate_first)
+{
+  rnd = Random()*Random();
+  scale = 10+rnd*50;
+  rotation = Random()*Math.Pi;
+  star.images[x] =  Image("star.png").Scale(scale, scale).Rotate(rotation);
+  if (generate_first) {
+  	star.sprites[x] = Sprite(star.images[x]);
+  } else {
+  	#TODO: How is garbage handling handled
+  	star.sprites[x].setImage(star.images[x]);
+  }
+  star.sprites[x].SetX(Random()*(Window.GetWidth() - scale));
+  star.sprites[x].SetY(Random()*(Window.GetHeight() - scale));
+  star.speeds[x] = (0.2+Random()*0.6)/50;
+  if (generate_first) {
+  	star.sprites[x].SetOpacity(0.3+Random()*0.7);
+	star.speeds[x] *= (Random()>0.5)*2 -1;
+  } else {
+  	star.sprites[x].SetOpacity(0);
+  }
+}
+
+fun update_star(x)
+{
+  new_op = star.sprites[x].GetOpacity() + star.speeds[x];
+  if (new_op >= 1)
+  {
+	star.sprites[x].SetOpacity(1);
+  	star.speeds[x] = -star.speeds[x];
+  } else {
+  	if (new_op <= 0) {
+		generate_star(x, 0);
+	} else {
+		star.sprites[x].SetOpacity(new_op);
+	}
+  }
+}
+
+for (i = 0; i<star.number; i++)
+{
+  generate_star(i, 1);
+}
+logo_bg.image = Image("planet_white.png");
+logo.image = Image("planet.png");
+
+logo1.scale = Window.GetWidth(2)/7.5;
+logo1_bg.image = Image("gentoo-plain_white.png").Scale(logo1.scale, logo1.scale);
+logo1.image = Image("gentoo-plain.png").Scale(logo1.scale, logo1.scale);
+
+logo_bg.sprite = Sprite(logo_bg.image);
+logo_bg.sprite.SetDisplay(2);
+
+logo1_bg.sprite = Sprite(logo1_bg.image);
+logo1_bg.sprite.SetDisplay(1);
+
+logo_bg.sprite.SetX (Window.GetX(0) + Window.GetWidth(0)  / 2 - logo_bg.image.GetWidth()  / 2, 1);
+logo_bg.sprite.SetY (Window.GetY(0) + Window.GetHeight(0) / 2 - logo_bg.image.GetHeight() / 2, 1);
+logo1_bg.sprite.SetX (Window.GetX(1) + Window.GetWidth(1)  / 2 - logo1_bg.image.GetWidth()  / 2, 1);
+logo1_bg.sprite.SetY (Window.GetY(1) + Window.GetHeight(1) / 2 - 50 - logo1_bg.image.GetHeight() / 2, 1);
+
+logo.sprite = Sprite(logo.image);
+logo.opacity_angle = 0;
+logo.sprite.SetDisplay(2);
+logo.sprite.SetX (Window.GetX(0) + Window.GetWidth(0)  / 2 - logo.image.GetWidth()  / 2);
+logo.sprite.SetY (Window.GetY(0) + Window.GetHeight(0) / 2 - logo.image.GetHeight() / 2);
+
+logo1.sprite = Sprite(logo1.image);
+logo1.sprite.SetDisplay(1);
+logo1.sprite.SetX (Window.GetX(1) + Window.GetWidth(1)  / 2 - logo1.image.GetWidth()  / 2);
+logo1.sprite.SetY (Window.GetY(1) + Window.GetHeight(1) / 2 - 50 - logo1.image.GetHeight() / 2);
+
+#in.x =0;
+#in.sum = 0;
+#in.num = 0;
+#debug_msg = Image.Text(""+10,1, 1, 1, 1, "Sans 24");
+#debug_spr = Sprite(debug_msg);
+
+#Progress message_sprite
+message_sprite = Sprite();
+
+
+progress_bar.image = Image("load.png");
+progress_bar.sprite = Sprite(progress_bar.image);
+progress_bar.sprite.SetDisplay(2);
+
+progress_bar.x = progress_bar.image.getWidth() + 100;
+progress_bar.y = Window.GetHeight();
+progress_bar.sprite.SetPosition(progress_bar.x, progress_bar.y, 1);
+
+cnt = 0;
+fun refresh_callback ()
+  {
+    cnt += 1;
+    #ping = Random();
+    #in.sum += ping;
+    #in.num += 1;
+    #if (ping > in.x) {
+    #	in.x = ping;
+    #}
+    #debug_msg = Image.Text(""+in.x+" "+in.sum/in.num,1, 1, 1);
+    #debug_spr.SetImage(debug_msg);
+    if (status == "normal")
+      {
+      	if  (cnt >= 50*1.5) {
+        	logo.opacity_angle = Math.Clamp(logo.opacity_angle+0.8/50*1.5, 0, 1);
+	}
+        opacity = logo.opacity_angle;
+        
+        for (i = 0; i<star.number; i++)
+        {
+          update_star(i);
+          if(opacity < 1) {
+            star.sprites[x].SetOpacity(star.sprites[x].GetOpacity()*opacity);
+          }
+        }
+    
+        #logo.opacity_angle += ((2 * 3.14) / 50) * 0.5;  # 0.5 HZ
+        
+        logo.sprite.SetOpacity (opacity); 
+        logo1.sprite.SetOpacity (opacity); 
+
+	Window.SetBackgroundTopColor(opacity*0.234, opacity*0.43, opacity*0.705);
+	Window.SetBackgroundBottomColor(opacity*0.16, opacity*0.25, opacity*0.44);
+
+	progress = progress_bar.progress;
+        progress_bar.x = progress_bar.image.GetWidth() + 100 + progress*Window.GetWidth();
+        progress_bar.y = (1-progress)*Window.GetHeight();
+        progress_bar.sprite.SetPosition(progress_bar.x, progress_bar.y, 1);
+
+      }
+    else
+      {
+        logo.sprite.SetX (0);
+        logo.sprite.SetY (0);
+        logo.sprite.SetOpacity (1);
+      }
+  }
+  
+Plymouth.SetRefreshFunction (refresh_callback);
+
+#----------------------------------------- Dialogue --------------------------------
+
+status = "normal";
+
+fun dialog_setup()
+  {
+    local.box;
+    local.lock;
+    local.entry;
+    
+    box.image = Image("box.png");
+    lock.image = Image("lock.png");
+    entry.image = Image("entry.png");
+    
+    box.sprite = Sprite(box.image);
+    box.x = Window.GetWidth()  / 2 - box.image.GetWidth ()/2;
+    box.y = Window.GetHeight() / 2 - box.image.GetHeight()/2;
+    box.z = 10000;
+    box.sprite.SetPosition(box.x, box.y, box.z);
+    
+    lock.sprite = Sprite(lock.image);
+    lock.x = box.x + box.image.GetWidth()/2 - (lock.image.GetWidth() + entry.image.GetWidth()) / 2;
+    lock.y = box.y + box.image.GetHeight()/2 - lock.image.GetHeight()/2;
+    lock.z = box.z + 1;
+    lock.sprite.SetPosition(lock.x, lock.y, lock.z);
+    
+    entry.sprite = Sprite(entry.image);
+    entry.x = lock.x + lock.image.GetWidth();
+    entry.y = box.y + box.image.GetHeight()/2 - entry.image.GetHeight()/2;
+    entry.z = box.z + 1;
+    entry.sprite.SetPosition(entry.x, entry.y, entry.z);
+    
+    global.dialog.box = box;
+    global.dialog.lock = lock;
+    global.dialog.entry = entry;
+    global.dialog.bullet_image = Image("bullet.png");
+    dialog_opacity (1);
+  }
+    
+fun dialog_opacity(opacity)
+  {
+    dialog.box.sprite.SetOpacity (opacity);
+    dialog.lock.sprite.SetOpacity (opacity);
+    dialog.entry.sprite.SetOpacity (opacity);
+    for (index = 0; dialog.bullet[index]; index++)
+      {
+        dialog.bullet[index].sprite.SetOpacity(opacity);
+      }
+  }
+
+fun display_normal_callback ()
+  {
+    global.status = "normal";
+    if (global.dialog)
+      dialog_opacity (0);
+  }
+
+fun display_password_callback (prompt, bullets)
+  {
+    global.status = "password";
+    if (!global.dialog)
+	dialog_setup();
+    else
+	dialog_opacity(1);
+	
+	if (abcd)
+      while (asdsa)
+        for (a = 4; ddsadas; aa++)
+          print(a);
+	
+	
+    for (index = 0; dialog.bullet[index] || index < bullets; index++)
+      {
+        if (!dialog.bullet[index])
+          {
+            dialog.bullet[index].sprite = Sprite(dialog.bullet_image);
+            dialog.bullet[index].x = dialog.entry.x + index * dialog.bullet_image.GetWidth();
+            dialog.bullet[index].y = dialog.entry.y + dialog.entry.image.GetHeight() / 2 - dialog.bullet_image.GetHeight() / 2;
+            dialog.bullet[index].z = dialog.entry.z + 1;
+            dialog.bullet[index].sprite.SetPosition(dialog.bullet[index].x, dialog.bullet[index].y, dialog.bullet[index].z);
+          }
+        if (index < bullets)
+          dialog.bullet[index].sprite.SetOpacity(1);
+        else
+          dialog.bullet[index].sprite.SetOpacity(0);
+      }
+  }
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+#----------------------------------------- Progress Bar --------------------------------
+
+
+fun progress_callback (duration, progress)
+  {
+  	progress_bar.progress = progress;
+  }
+
+Plymouth.SetBootProgressFunction(progress_callback);
+
+#----------------------------------------- Quit --------------------------------
+
+fun quit_callback ()
+{
+  logo.sprite.SetOpacity (1);
+}
+
+Plymouth.SetQuitFunction(quit_callback);
+
+#----------------------------------------- Message --------------------------------
+
+message_sprite = Sprite();
+message_sprite.SetDisplay(1);
+message_sprite.SetPosition(10, 10, 10000);
+message_sprite.SetY( logo1.sprite.GetY() + logo1.sprite.GetImage().GetHeight() + 50);
+
+fun display_message_callback (text)
+{
+    my_image = Image.Text(text, 1, 1, 1, 1, "Sans 20");
+    message_sprite.SetX(Window.GetX(1) + Window.GetWidth(1)/2 - my_image.GetWidth()/2 - 25);
+    message_sprite.SetImage(my_image);
+}
+
+fun hide_message_callback (text)
+{
+  message_sprite = Sprite();
+  message_sprite.SetPosition(10, 10, 10000);
+}
+
+Plymouth.SetDisplayMessageFunction (display_message_callback);
+Plymouth.SetHideMessageFunction (hide_message_callback);
